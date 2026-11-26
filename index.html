@@ -505,6 +505,15 @@ textarea.input{border-radius:20px;padding:14px 18px}
             </div>
           </div>
 
+          <div class="field" data-f="payType" id="cash-kind" hidden>
+            <span class="label req">현금·이체 구분</span>
+            <div class="seg" role="radiogroup" aria-label="현금·이체 구분">
+              <label><input type="radio" name="cashKind" value="현금"><span>현금</span></label>
+              <label><input type="radio" name="cashKind" value="이체"><span>이체</span></label>
+            </div>
+            <span class="emsg">현금인지 이체인지 선택해 주세요.</span>
+          </div>
+
           <div class="field" data-f="plan">
             <span class="label req">회원권 종류</span>
             <div class="plans" id="plans" role="radiogroup" aria-label="회원권 종류"></div>
@@ -900,7 +909,7 @@ function iso(d){ return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad
 function dot(isoStr){ return isoStr ? isoStr.replace(/-/g, ".") : ""; }
 function todayISO(){ return iso(new Date()); }
 function planById(id){ for (var i=0;i<PLANS.length;i++) if (PLANS[i].id === id) return PLANS[i]; return null; }
-function methodLabel(m){ return m === "cash" ? "현금·이체" : "카드"; }
+function methodLabel(m, t){ return t || (m === "cash" ? "현금·이체" : "카드"); }
 function fmtPhone(v){
   var d = digits(v).slice(0, 11);
   if (d.length < 4) return d;
@@ -1121,7 +1130,13 @@ $("#plans").addEventListener("change", function(){
   $("#rate-table").innerHTML = rateTableHTML(p.id);
   clearErr("plan"); clearErr("price");
 });
-$$("input[name=method]").forEach(function(r){ r.addEventListener("change", recalcCredit); });
+function syncCashKind(){
+  var cash = currentMethod() === "cash";
+  $("#cash-kind").hidden = !cash;
+  if (!cash) { $$("input[name=cashKind]").forEach(function(x){ x.checked = false; }); clearErr("payType"); }
+}
+$$("input[name=method]").forEach(function(r){ r.addEventListener("change", function(){ recalcCredit(); syncCashKind(); }); });
+$$("input[name=cashKind]").forEach(function(r){ r.addEventListener("change", function(){ clearErr("payType"); }); });
 $("#bonus-visit").addEventListener("change", recalcCredit);
 $("#bonus-renew").addEventListener("change", recalcCredit);
 $("#start").addEventListener("change", function(){ recalcEnd(); clearErr("start"); });
@@ -1336,6 +1351,7 @@ function collect(){
     phone: fmtPhone($("#phone").value),
     kind: $("input[name=kind]:checked").value,
     method: currentMethod(),
+    payType: currentMethod() === "card" ? "카드" : (($("input[name=cashKind]:checked") || {}).value || ""),
     plan: p ? p.id : "",
     planLabel: p ? p.label : "",
     months: p ? p.months : 0,
@@ -1356,6 +1372,7 @@ function validate(r){
   if (!r.name) miss.push(["name","성명"]);
   if (!validBirth(r.birth)) miss.push(["birth","생년월일 6자리"]);
   var pd = digits(r.phone); if (!/^01\d{8,9}$/.test(pd)) miss.push(["phone","연락처"]);
+  if (!r.payType) miss.push(["payType","현금·이체 구분"]);
   if (!r.plan) miss.push(["plan","회원권 종류"]);
   if (!r.startDate) miss.push(["start","이용 시작일"]);
   if (!r.price) miss.push(["price","결제 금액"]);
@@ -1447,7 +1464,7 @@ function sheetHTML(r){
     "<h4>회원권</h4><table>" +
       "<tr><th>가입 구분</th><td>" + esc(r.kind) + "</td></tr>" +
       "<tr><th>이용권</th><td>" + esc(r.planLabel) + "</td></tr>" +
-      "<tr><th>결제 금액</th><td>" + won(r.price) + " (" + methodLabel(r.method) + ")</td></tr>" +
+      "<tr><th>결제 금액</th><td>" + won(r.price) + " (" + methodLabel(r.method, r.payType) + ")</td></tr>" +
       "<tr><th>적립 금액</th><td>" + won(r.credit) + (bonus.length ? " · " + esc(bonus.join(", ")) : "") + "</td></tr>" +
       "<tr><th>유효기간</th><td>" + dot(r.startDate) + " ~ " + dot(r.endDate) + " (" + r.months + "개월)</td></tr>" +
       "<tr><th>VIP 혜택</th><td>" + esc(BENEFIT) + "</td></tr>" +
@@ -1474,7 +1491,7 @@ function talkText(r){
     "[" + SHOP.name + "] VIP 회원권 등록 안내", "",
     r.name + " 회원님, " + SHOP.name + " VIP 회원권 등록이 완료되었습니다.", "",
     "▪ 회원권: " + r.planLabel + " (" + r.kind + ")",
-    "▪ 결제금액: " + won(r.price) + " (" + methodLabel(r.method) + ")",
+    "▪ 결제금액: " + won(r.price) + " (" + methodLabel(r.method, r.payType) + ")",
     "▪ 적립금액: " + won(r.credit),
     "▪ 유효기간: " + dot(r.startDate) + " ~ " + dot(r.endDate) + " (" + r.months + "개월)",
     "",
@@ -1577,7 +1594,7 @@ $("#copy-link").addEventListener("click", async function(){
 
 $("#new-contract").addEventListener("click", function(){
   form.reset();
-  syncBonus(false);
+  syncBonus(false); syncCashKind();
   $("#start").value = todayISO();
   signDateISO = todayISO(); $("#sign-date").textContent = dot(signDateISO);
   $("#end").value = ""; $("#price").value = ""; $("#credit").value = "";
@@ -1596,7 +1613,11 @@ function ymd(v){ var d = String(v || "").match(/\d+/g); return d && d.length >= 
 function fillReadOnly(r){
   $("#name").value = r.name || ""; $("#birth").value = r.birth || ""; $("#phone").value = r.phone || "";
   $$("input[name=kind]").forEach(function(x){ x.checked = x.value === r.kind; });
-  $$("input[name=method]").forEach(function(x){ x.checked = x.value === (String(r.method).indexOf("현금") >= 0 ? "cash" : "card"); });
+  $$("input[name=method]").forEach(function(x){ x.checked = x.value === (String(r.method) === "카드" ? "card" : "cash"); });
+  if (String(r.method) === "현금" || String(r.method) === "이체") {
+    $("#cash-kind").hidden = false;
+    $$("input[name=cashKind]").forEach(function(x){ x.checked = x.value === String(r.method); });
+  }
   var plan = PLANS.filter(function(p){ return p.label === r.planLabel; })[0];
   $$("input[name=plan]").forEach(function(x){ x.checked = !!plan && x.value === plan.id; });
   if (plan) $("#rate-table").innerHTML = rateTableHTML(plan.id);

@@ -61,7 +61,7 @@ function doPost(e) {
       sh.appendRow([
         Utilities.formatDate(new Date(r.createdAt || Date.now()), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'),
         r.signDate, r.name, String(r.birth || ''), r.phone, r.kind, r.planLabel,
-        r.method === 'cash' ? '현금·이체' : '카드',
+        r.payType || (r.method === 'cash' ? '현금·이체' : '카드'),   // 현금 / 이체 / 카드
         Number(r.price) || 0, Number(r.credit) || 0, bonus.join(', '),
         r.startDate, r.endDate,
         r.agreeTerms ? '동의' : '미동의', r.agreePrivacy ? '동의' : '미동의', r.agreeMarketing ? '동의' : '미동의',
