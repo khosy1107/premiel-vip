@@ -86,13 +86,17 @@ textarea.input{min-height:84px;resize:vertical;line-height:1.5}
 .field.err .emsg{display:block}
 .num{font-variant-numeric:tabular-nums}
 .money{position:relative}
+.mix-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mix-grid label{font-size:13px;font-weight:600;color:var(--muted);display:grid;gap:4px}
+@media (max-width:560px){.mix-grid{grid-template-columns:1fr 1fr}}
+#mix-sum.bad{color:var(--danger)}
 .money .input{padding-right:34px;text-align:right}
 .money span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px}
 
 .seg{display:flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden}
 .seg label{flex:1;text-align:center;cursor:pointer;position:relative}
 .seg input{position:absolute;opacity:0;pointer-events:none}
-.seg span{display:block;padding:11px 8px;font-weight:500}
+.seg span{display:block;padding:11px 8px;font-weight:500;white-space:nowrap}
 .seg label+label span{border-left:1px solid var(--line-strong)}
 .seg input:checked+span{background:var(--accent-soft);color:var(--accent);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--accent)}
 .seg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:-4px}
@@ -496,11 +500,13 @@ textarea.input{border-radius:20px;padding:14px 18px}
                 <label><input type="radio" name="kind" id="kind-renew" value="연장"><span>연장</span></label>
               </div>
             </div>
-            <div class="field">
+            <div class="field" style="grid-column:1/-1">
               <span class="label">결제 수단</span>
               <div class="seg" role="radiogroup" aria-label="결제 수단">
                 <label><input type="radio" name="method" id="method-card" value="card" checked><span>카드</span></label>
                 <label><input type="radio" name="method" id="method-cash" value="cash"><span>현금·이체</span></label>
+                <label><input type="radio" name="method" id="method-local" value="local"><span>성남사랑</span></label>
+                <label><input type="radio" name="method" id="method-mix" value="mix"><span>복합결제</span></label>
               </div>
             </div>
           </div>
@@ -544,6 +550,18 @@ textarea.input{border-radius:20px;padding:14px 18px}
               <div class="money"><input class="input num" id="credit" inputmode="numeric" placeholder="0"><span>원</span></div>
               <span class="hint">결제 수단·추가 적립에 따라 자동 계산되며, 직접 수정할 수 있어요.</span>
             </div>
+          </div>
+
+          <div class="field" data-f="payMix" id="pay-mix" hidden>
+            <span class="label req">복합결제 금액 나누기</span>
+            <div class="mix-grid">
+              <label>카드<div class="money"><input class="input num mix-amt" id="mix-card" inputmode="numeric" placeholder="0"><span>원</span></div></label>
+              <label>현금<div class="money"><input class="input num mix-amt" id="mix-cash" inputmode="numeric" placeholder="0"><span>원</span></div></label>
+              <label>이체<div class="money"><input class="input num mix-amt" id="mix-transfer" inputmode="numeric" placeholder="0"><span>원</span></div></label>
+              <label>성남사랑<div class="money"><input class="input num mix-amt" id="mix-local" inputmode="numeric" placeholder="0"><span>원</span></div></label>
+            </div>
+            <span class="hint" id="mix-sum">결제 수단별 금액을 적어 주세요. 합계가 결제 금액과 같아야 해요.</span>
+            <span class="emsg">나눠 적은 금액의 합계가 결제 금액과 같아야 해요.</span>
           </div>
 
           <div class="field">
@@ -909,7 +927,7 @@ function iso(d){ return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad
 function dot(isoStr){ return isoStr ? isoStr.replace(/-/g, ".") : ""; }
 function todayISO(){ return iso(new Date()); }
 function planById(id){ for (var i=0;i<PLANS.length;i++) if (PLANS[i].id === id) return PLANS[i]; return null; }
-function methodLabel(m, t){ return t || (m === "cash" ? "현금·이체" : "카드"); }
+function methodLabel(m, t, a){ if (t === "복합" && a) return "복합결제: " + payDetail(a); return t || (m === "cash" ? "현금·이체" : "카드"); }
 function fmtPhone(v){
   var d = digits(v).slice(0, 11);
   if (d.length < 4) return d;
@@ -1112,9 +1130,36 @@ $("#name").addEventListener("input", function(){ clearErr("name"); });
 function currentPlan(){ var r = $("input[name=plan]:checked"); return r ? planById(r.value) : null; }
 function currentMethod(){ return $("input[name=method]:checked").value; }
 
+// 결제 수단별 금액: 현금·이체 금액에만 10% 추가 적립
+function payAmounts(){
+  var m = currentMethod(), price = num($("#price").value), ck = ($("input[name=cashKind]:checked") || {}).value;
+  if (m === "mix") return { card:num($("#mix-card").value), cash:num($("#mix-cash").value), transfer:num($("#mix-transfer").value), local:num($("#mix-local").value) };
+  return { card: m === "card" ? price : 0, cash: m === "cash" && ck !== "이체" ? price : 0, transfer: m === "cash" && ck === "이체" ? price : 0, local: m === "local" ? price : 0 };
+}
+function payTypeOf(){
+  var m = currentMethod();
+  if (m === "card") return "카드";
+  if (m === "local") return "성남사랑";
+  if (m === "mix") return "복합";
+  return ($("input[name=cashKind]:checked") || {}).value || "";
+}
+function payDetail(a){
+  var parts = [["카드", a.card], ["현금", a.cash], ["이체", a.transfer], ["성남사랑", a.local]].filter(function(x){ return x[1] > 0; });
+  return parts.map(function(x){ return x[0] + " " + won(x[1]); }).join(" + ");
+}
+function syncMixSum(){
+  if (currentMethod() !== "mix") return true;
+  var a = payAmounts(), sum = a.card + a.cash + a.transfer + a.local, price = num($("#price").value), el = $("#mix-sum");
+  var ok = sum > 0 && sum === price;
+  el.textContent = "합계 " + won(sum) + " / 결제 금액 " + won(price) + (ok ? "  ✓" : sum > price ? "  (" + won(sum - price) + " 많아요)" : "  (" + won(price - sum) + " 남았어요)");
+  el.classList.toggle("bad", !ok && sum > 0);
+  return ok;
+}
 function recalcCredit(){
   var p = currentPlan(); if (!p) return;
-  var c = currentMethod() === "cash" ? p.creditCash : p.creditCard;
+  var m = currentMethod(), c;
+  if (m === "mix") { var a = payAmounts(); c = p.creditCard + Math.round((a.cash + a.transfer) * 0.1); }
+  else c = m === "cash" ? p.creditCash : p.creditCard;
   if ($("#bonus-visit").checked) c += 10000;
   if ($("#bonus-renew").checked) c += 10000;
   $("#credit").value = comma(c);
@@ -1131,10 +1176,17 @@ $("#plans").addEventListener("change", function(){
   clearErr("plan"); clearErr("price");
 });
 function syncCashKind(){
-  var cash = currentMethod() === "cash";
+  var m = currentMethod(), cash = m === "cash";
   $("#cash-kind").hidden = !cash;
   if (!cash) { $$("input[name=cashKind]").forEach(function(x){ x.checked = false; }); clearErr("payType"); }
+  $("#pay-mix").hidden = m !== "mix";
+  if (m !== "mix") { $$(".mix-amt").forEach(function(x){ x.value = ""; }); clearErr("payMix"); }
+  else syncMixSum();
 }
+$$(".mix-amt").forEach(function(el){
+  el.addEventListener("input", function(){ var n = num(this.value); this.value = n ? comma(n) : ""; clearErr("payMix"); syncMixSum(); recalcCredit(); });
+});
+$("#price").addEventListener("input", syncMixSum);
 $$("input[name=method]").forEach(function(r){ r.addEventListener("change", function(){ recalcCredit(); syncCashKind(); }); });
 $$("input[name=cashKind]").forEach(function(r){ r.addEventListener("change", function(){ clearErr("payType"); }); });
 $("#bonus-visit").addEventListener("change", recalcCredit);
@@ -1351,7 +1403,8 @@ function collect(){
     phone: fmtPhone($("#phone").value),
     kind: $("input[name=kind]:checked").value,
     method: currentMethod(),
-    payType: currentMethod() === "card" ? "카드" : (($("input[name=cashKind]:checked") || {}).value || ""),
+    payType: payTypeOf(),
+    pay: payAmounts(),
     plan: p ? p.id : "",
     planLabel: p ? p.label : "",
     months: p ? p.months : 0,
@@ -1373,6 +1426,7 @@ function validate(r){
   if (!validBirth(r.birth)) miss.push(["birth","생년월일 6자리"]);
   var pd = digits(r.phone); if (!/^01\d{8,9}$/.test(pd)) miss.push(["phone","연락처"]);
   if (!r.payType) miss.push(["payType","현금·이체 구분"]);
+  if (r.method === "mix" && !syncMixSum()) miss.push(["payMix","복합결제 금액"]);
   if (!r.plan) miss.push(["plan","회원권 종류"]);
   if (!r.startDate) miss.push(["start","이용 시작일"]);
   if (!r.price) miss.push(["price","결제 금액"]);
@@ -1464,7 +1518,7 @@ function sheetHTML(r){
     "<h4>회원권</h4><table>" +
       "<tr><th>가입 구분</th><td>" + esc(r.kind) + "</td></tr>" +
       "<tr><th>이용권</th><td>" + esc(r.planLabel) + "</td></tr>" +
-      "<tr><th>결제 금액</th><td>" + won(r.price) + " (" + methodLabel(r.method, r.payType) + ")</td></tr>" +
+      "<tr><th>결제 금액</th><td>" + won(r.price) + " (" + methodLabel(r.method, r.payType, r.pay) + ")</td></tr>" +
       "<tr><th>적립 금액</th><td>" + won(r.credit) + (bonus.length ? " · " + esc(bonus.join(", ")) : "") + "</td></tr>" +
       "<tr><th>유효기간</th><td>" + dot(r.startDate) + " ~ " + dot(r.endDate) + " (" + r.months + "개월)</td></tr>" +
       "<tr><th>VIP 혜택</th><td>" + esc(BENEFIT) + "</td></tr>" +
@@ -1491,7 +1545,7 @@ function talkText(r){
     "[" + SHOP.name + "] VIP 회원권 등록 안내", "",
     r.name + " 회원님, " + SHOP.name + " VIP 회원권 등록이 완료되었습니다.", "",
     "▪ 회원권: " + r.planLabel + " (" + r.kind + ")",
-    "▪ 결제금액: " + won(r.price) + " (" + methodLabel(r.method, r.payType) + ")",
+    "▪ 결제금액: " + won(r.price) + " (" + methodLabel(r.method, r.payType, r.pay) + ")",
     "▪ 적립금액: " + won(r.credit),
     "▪ 유효기간: " + dot(r.startDate) + " ~ " + dot(r.endDate) + " (" + r.months + "개월)",
     "",
@@ -1613,7 +1667,8 @@ function ymd(v){ var d = String(v || "").match(/\d+/g); return d && d.length >= 
 function fillReadOnly(r){
   $("#name").value = r.name || ""; $("#birth").value = r.birth || ""; $("#phone").value = r.phone || "";
   $$("input[name=kind]").forEach(function(x){ x.checked = x.value === r.kind; });
-  $$("input[name=method]").forEach(function(x){ x.checked = x.value === (String(r.method) === "카드" ? "card" : "cash"); });
+  $$("input[name=method]").forEach(function(x){ var pm = String(r.method);
+    x.checked = x.value === (pm === "카드" ? "card" : pm === "성남사랑" ? "local" : pm.indexOf("복합") === 0 ? "mix" : "cash"); });
   if (String(r.method) === "현금" || String(r.method) === "이체") {
     $("#cash-kind").hidden = false;
     $$("input[name=cashKind]").forEach(function(x){ x.checked = x.value === String(r.method); });

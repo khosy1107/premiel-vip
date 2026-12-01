@@ -61,12 +61,13 @@ function doPost(e) {
       sh.appendRow([
         Utilities.formatDate(new Date(r.createdAt || Date.now()), 'Asia/Seoul', 'yyyy-MM-dd HH:mm'),
         r.signDate, r.name, String(r.birth || ''), r.phone, r.kind, r.planLabel,
-        r.payType || (r.method === 'cash' ? '현금·이체' : '카드'),   // 현금 / 이체 / 카드
+        r.payType || (r.method === 'cash' ? '현금·이체' : '카드'),   // 카드 / 현금 / 이체 / 성남사랑 / 복합
         Number(r.price) || 0, Number(r.credit) || 0, bonus.join(', '),
         r.startDate, r.endDate,
         r.agreeTerms ? '동의' : '미동의', r.agreePrivacy ? '동의' : '미동의', r.agreeMarketing ? '동의' : '미동의',
         r.termsVersion || '', r.id,
-        pdfUrl, staffUrl, memberUrl, VIEW_BASE + r.id
+        pdfUrl, staffUrl, memberUrl, VIEW_BASE + r.id,
+        '', (r.pay || {}).card || 0, (r.pay || {}).cash || 0, (r.pay || {}).transfer || 0, (r.pay || {}).local || 0   // W 담당자(직접 입력) · X 카드 · Y 현금 · Z 이체 · AA 성남사랑
       ]);
       return json_({ ok: true, id: r.id, pdfUrl: pdfUrl });
     } finally {
