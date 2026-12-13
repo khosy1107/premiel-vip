@@ -67,7 +67,7 @@ function doPost(e) {
         r.agreeTerms ? '동의' : '미동의', r.agreePrivacy ? '동의' : '미동의', r.agreeMarketing ? '동의' : '미동의',
         r.termsVersion || '', r.id,
         pdfUrl, staffUrl, memberUrl, VIEW_BASE + r.id,
-        '', (r.pay || {}).card || 0, (r.pay || {}).cash || 0, (r.pay || {}).transfer || 0, (r.pay || {}).local || 0   // W 담당자(직접 입력) · X 카드 · Y 현금 · Z 이체 · AA 성남사랑
+        '', (r.pay || {}).card || 0, (r.pay || {}).cash || 0, (r.pay || {}).transfer || 0, (r.pay || {}).local || 0, (r.pay || {}).naver || 0   // W 담당자(직접 입력) · X 카드 · Y 현금 · Z 이체 · AA 성남사랑 · AB 네이버 예약금
       ]);
       return json_({ ok: true, id: r.id, pdfUrl: pdfUrl });
     } finally {

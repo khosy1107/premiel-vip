@@ -86,9 +86,12 @@ textarea.input{min-height:84px;resize:vertical;line-height:1.5}
 .field.err .emsg{display:block}
 .num{font-variant-numeric:tabular-nums}
 .money{position:relative}
-.mix-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mix-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.mix-rule{font-size:13px;font-weight:700;color:var(--accent)}
+.mix-guide{margin:2px 0 0;padding:10px 12px 10px 28px;border-radius:10px;background:var(--surface-2);font-size:12.5px;line-height:1.7;color:var(--muted)}
+.mix-guide b{color:var(--ink,inherit)}
 .mix-grid label{font-size:13px;font-weight:600;color:var(--muted);display:grid;gap:4px}
-@media (max-width:560px){.mix-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:700px){.mix-grid{grid-template-columns:1fr 1fr}}
 #mix-sum.bad{color:var(--danger)}
 .money .input{padding-right:34px;text-align:right}
 .money span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px}
@@ -559,9 +562,16 @@ textarea.input{border-radius:20px;padding:14px 18px}
               <label>현금<div class="money"><input class="input num mix-amt" id="mix-cash" inputmode="numeric" placeholder="0"><span>원</span></div></label>
               <label>이체<div class="money"><input class="input num mix-amt" id="mix-transfer" inputmode="numeric" placeholder="0"><span>원</span></div></label>
               <label>성남사랑<div class="money"><input class="input num mix-amt" id="mix-local" inputmode="numeric" placeholder="0"><span>원</span></div></label>
+              <label>네이버 예약금<div class="money"><input class="input num mix-amt" id="mix-naver" inputmode="numeric" placeholder="0"><span>원</span></div></label>
             </div>
             <span class="hint" id="mix-sum">결제 수단별 금액을 적어 주세요. 합계가 결제 금액과 같아야 해요.</span>
-            <span class="emsg">나눠 적은 금액의 합계가 결제 금액과 같아야 해요.</span>
+            <span class="mix-rule" id="mix-rule"></span>
+            <ul class="mix-guide">
+              <li><b>카드가 섞이면</b> 추가 적립 10% 없이 카드 기준으로 적립돼요.</li>
+              <li><b>현금·이체·성남사랑끼리</b> 나눠 내면 추가 적립 10%가 그대로 들어가요.</li>
+              <li><b>네이버로 미리 낸 예약금(3만원까지)</b>은 예외예요. 카드로 냈어도 추가 적립이 그대로 들어가요.<br>예) 30만원권 = 네이버 예약금 3만원 + 현금 27만원 → 적립 33만원</li>
+            </ul>
+            <span class="emsg" id="mix-emsg">나눠 적은 금액의 합계가 결제 금액과 같아야 해요.</span>
           </div>
 
           <div class="field">
@@ -1133,8 +1143,16 @@ function currentMethod(){ return $("input[name=method]:checked").value; }
 // 결제 수단별 금액: 현금·이체 금액에만 10% 추가 적립
 function payAmounts(){
   var m = currentMethod(), price = num($("#price").value), ck = ($("input[name=cashKind]:checked") || {}).value;
-  if (m === "mix") return { card:num($("#mix-card").value), cash:num($("#mix-cash").value), transfer:num($("#mix-transfer").value), local:num($("#mix-local").value) };
-  return { card: m === "card" ? price : 0, cash: m === "cash" && ck !== "이체" ? price : 0, transfer: m === "cash" && ck === "이체" ? price : 0, local: m === "local" ? price : 0 };
+  if (m === "mix") return { card:num($("#mix-card").value), cash:num($("#mix-cash").value), transfer:num($("#mix-transfer").value), local:num($("#mix-local").value), naver:num($("#mix-naver").value) };
+  return { card: m === "card" ? price : 0, cash: m === "cash" && ck !== "이체" ? price : 0, transfer: m === "cash" && ck === "이체" ? price : 0, local: m === "local" ? price : 0, naver: 0 };
+}
+var NAVER_DEPOSIT_MAX = 30000;
+// 카드가 섞이면 추가 적립 없음 (네이버 예약금 3만원까지는 예외). 현금·이체·성남사랑은 추가 적립 대상
+function bonusEligible(){
+  var m = currentMethod();
+  if (m === "card") return false;
+  if (m === "mix") return payAmounts().card === 0;
+  return true;
 }
 function payTypeOf(){
   var m = currentMethod();
@@ -1144,22 +1162,25 @@ function payTypeOf(){
   return ($("input[name=cashKind]:checked") || {}).value || "";
 }
 function payDetail(a){
-  var parts = [["카드", a.card], ["현금", a.cash], ["이체", a.transfer], ["성남사랑", a.local]].filter(function(x){ return x[1] > 0; });
+  var parts = [["카드", a.card], ["현금", a.cash], ["이체", a.transfer], ["성남사랑", a.local], ["네이버 예약금", a.naver || 0]].filter(function(x){ return x[1] > 0; });
   return parts.map(function(x){ return x[0] + " " + won(x[1]); }).join(" + ");
 }
 function syncMixSum(){
   if (currentMethod() !== "mix") return true;
-  var a = payAmounts(), sum = a.card + a.cash + a.transfer + a.local, price = num($("#price").value), el = $("#mix-sum");
-  var ok = sum > 0 && sum === price;
-  el.textContent = "합계 " + won(sum) + " / 결제 금액 " + won(price) + (ok ? "  ✓" : sum > price ? "  (" + won(sum - price) + " 많아요)" : "  (" + won(price - sum) + " 남았어요)");
-  el.classList.toggle("bad", !ok && sum > 0);
+  var a = payAmounts(), sum = a.card + a.cash + a.transfer + a.local + a.naver, price = num($("#price").value), el = $("#mix-sum");
+  var naverOk = a.naver <= NAVER_DEPOSIT_MAX;
+  var ok = sum > 0 && sum === price && naverOk;
+  el.textContent = !naverOk ? "네이버 예약금은 " + won(NAVER_DEPOSIT_MAX) + "까지만 적을 수 있어요."
+    : "합계 " + won(sum) + " / 결제 금액 " + won(price) + (sum === price && sum > 0 ? "  ✓" : sum > price ? "  (" + won(sum - price) + " 많아요)" : "  (" + won(price - sum) + " 남았어요)");
+  el.classList.toggle("bad", !ok && (sum > 0 || !naverOk));
+  $("#mix-emsg").textContent = !naverOk ? "네이버 예약금은 3만원까지만 적을 수 있어요." : "나눠 적은 금액의 합계가 결제 금액과 같아야 해요.";
+  $("#mix-rule").textContent = sum === 0 ? "" : bonusEligible() ? "→ 추가 적립 10% 적용" : "→ 카드가 섞여 있어 추가 적립 10% 없음";
   return ok;
 }
 function recalcCredit(){
   var p = currentPlan(); if (!p) return;
   var m = currentMethod(), c;
-  if (m === "mix") { var a = payAmounts(); c = p.creditCard + Math.round((a.cash + a.transfer) * 0.1); }
-  else c = m === "cash" ? p.creditCash : p.creditCard;
+  c = bonusEligible() ? p.creditCash : p.creditCard;
   if ($("#bonus-visit").checked) c += 10000;
   if ($("#bonus-renew").checked) c += 10000;
   $("#credit").value = comma(c);
