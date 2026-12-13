@@ -83,6 +83,7 @@ textarea.input{min-height:84px;resize:vertical;line-height:1.5}
 .hint{font-size:12.5px;color:var(--muted)}
 .field.err .input,.field.err .seg,.field.err .plans,.field.err .pad{border-color:var(--danger)!important}
 .field .emsg{display:none;font-size:12.5px;color:var(--danger)}
+.em-red{color:var(--danger);font-weight:700}
 .field.err .emsg{display:block}
 .num{font-variant-numeric:tabular-nums}
 .money{position:relative}
@@ -674,7 +675,7 @@ textarea.input{border-radius:20px;padding:14px 18px}
           </li>
           <li>보내드리는 링크 <b>[회원권 전용]</b>에서 시술내역 <em>선택</em> 후 예약</li>
         </ol>
-        <p class="g-foot"><em>임의로 예약 취소 및 변경</em> 시 규정에 따라 회원권에서 예약금이 차감됩니다.</p>
+        <p class="g-foot"><strong class="em-red">회원권 예약에도 예약금(시술 1건당 3만원)이 있어요. 임의로 예약 취소 및 변경 시 규정에 따라 회원권에서 예약금이 차감됩니다.</strong></p>
       </section>
       <section class="block g-card" aria-labelledby="g-review">
         <h2 id="g-review" class="g-title"><span class="g-n">N</span>네이버 리뷰 이벤트 <small class="g-tag">5천원 할인</small></h2>
@@ -747,18 +748,18 @@ var TERMS = [
     ["영업시간 내(10:00~21:00): 전화 또는 네이버 톡톡",
      "영업시간 외(21:00~다음 날 10:00): 상담을 받지 않습니다. 남겨주신 메시지는 다음 날 영업시간에 순서대로 답변드립니다."],
     "상담 후 보내드리는 네이버 예약 링크로, 협의된 날짜·시간에 예약해 주세요. 네이버 리뷰 이벤트 참여가 가능하며, 수기 예약에서 생기는 오류를 막기 위한 방식이니 양해 부탁드립니다.",
-    "회원권으로 예약하실 때 실제로 결제되는 예약금은 없습니다. 다만 회원권 잔액이 예약금 이상 남아 있어야 예약할 수 있으며, 취소·변경 시에는 제3조에 따라 잔액에서 차감됩니다.",
-    "예약 시간보다 10분 이상 늦으시면 예약은 자동 취소되며, 예약금은 제3조에 따라 회원권 잔액에서 차감됩니다. 늦게 오셔서 시술 시간이 더 적은 상품으로 시술을 받으셔도 예약금은 돌려드리지 않으며, 받으신 시술 금액은 따로 차감됩니다."
+    "==회원권 예약에도 예약금(시술 1건당 3만원)이 있습니다.== 예약할 때 따로 결제하지 않을 뿐, 회원권 잔액이 예약금 이상 남아 있어야 예약할 수 있으며, ==취소·변경 시에는 제3조에 따라 예약금이 회원권 잔액에서 차감됩니다.==",
+    "예약 시간보다 ==10분 이상 늦으시면 예약은 자동 취소되며, 예약금은 제3조에 따라 회원권 잔액에서 차감됩니다.== 늦게 오셔서 시술 시간이 더 적은 상품으로 시술을 받으셔도 예약금은 돌려드리지 않으며, 받으신 시술 금액은 따로 차감됩니다."
   ]},
   { t:"제3조 예약 취소 및 변경", items:[
     "예약금이란 고객님 한 분만을 위해 담당 디자이너의 시간을 사전에 확보해 두는 비용입니다. 예약 취소뿐 아니라 일정 변경 시에도 발생하는 시간적·영업적 손실을 보전하기 위해 받는 금액으로, 고객님의 개인적인 사정으로 인한 취소나 변경 또한 환불 사유에 해당하지 않습니다.",
     "예약금 기준",
-    ["시술 1건당 3만원\n(예: 손젤·발젤·각질제거를 함께 예약하시면 9만원)",
-     "제거·케어 예약: 시술 금액 전액\n(자샵 제거는 회원권 보유 시 무료 시술이나, 취소 및 변경 시 비회원가 자샵 제거 비용이 차감됩니다.)"],
-    "취소·변경 시 회원권 잔액에서 차감되는 금액",
+    ["==시술 1건당 3만원==\n(예: 손젤·발젤·각질제거를 함께 예약하시면 ==9만원==)",
+     "==제거·케어 예약: 시술 금액 전액==\n(자샵 제거는 회원권 보유 시 무료 시술이나, 취소 및 변경 시 비회원가 자샵 제거 비용이 차감됩니다.)"],
+    "==취소·변경 시 회원권 잔액에서 차감되는 금액==",
     ["예약 3일 전까지: 차감 없음",
-     "예약 2일 전: 예약금의 50%",
-     "예약 1일 전·당일 및 예약 불참: 예약금의 100%"],
+     "==예약 2일 전: 예약금의 50%==",
+     "==예약 1일 전·당일 및 예약 불참: 예약금의 100%=="],
     "매장과 협의되지 않은 시간으로 임의로 예약·변경·취소하시는 경우에도 처음 예약하신 날짜를 기준으로 차감됩니다.",
     "개인 사정으로 예약보다 짧은 시술로 변경하시는 경우에도 이미 배정된 시간과 준비 과정으로 인해 해당 시술 예약금이 차감됩니다.",
     "예약 불참(노쇼) 1회 또는 예약 취소 2회 시 이후 예약이 제한됩니다. 이 경우 남은 금액은 제4조에 따라 환불을 요청하실 수 있습니다."
@@ -1060,7 +1061,8 @@ function flowHTML(){
   "<p class=\"flow-note\">상담 없이 네이버 예약을 먼저 넣지 말아 주세요. 협의되지 않은 예약은 제3조에 따라 처리됩니다.</p>";
 }
 function tblBlock(inner, cls){ return "<div class=\"tbl-wrap\" style=\"margin:8px 0;background:var(--surface)\"><table class=\"rate " + (cls||"") + "\">" + inner + "</table></div>"; }
-function li(x){ return esc(x).replace(/\n/g, "<br>"); }
+function li(x){ return esc(x).replace(/==([\s\S]+?)==/g, "<strong class=\"em-red\">$1</strong>").replace(/\n/g, "<br>"); }
+function plain(x){ return String(x).replace(/==/g, ""); }
 function termsHTML(list){
   return (list || TERMS).map(function(sec){
     var h = "<section><h3>" + esc(sec.t) + "</h3>";
@@ -1086,8 +1088,8 @@ function termsText(){
     sec.items.forEach(function(it){
       if (it === "__RATE__") { PLANS.forEach(function(p){ lines.push("   - " + p.label + ": 결제 " + won(p.price) + " / 적립 현금·이체 " + won(p.creditCash) + ", 카드 " + won(p.creditCard) + " / " + p.months + "개월"); }); return; }
       if (it === "__VIP__") { VIP.forEach(function(v){ lines.push("   - VIP " + v[0] + ": " + v[1] + " (적용 범위: " + v[2] + ")"); }); return; }
-      if (Array.isArray(it)) { it.forEach(function(x){ lines.push("   - " + x.replace(/\n/g, " ")); }); return; }
-      n++; lines.push(n + ". " + it);
+      if (Array.isArray(it)) { it.forEach(function(x){ lines.push("   - " + plain(x).replace(/\n/g, " ")); }); return; }
+      n++; lines.push(n + ". " + plain(it));
     });
     return lines.join("\n");
   }).join("\n\n");
@@ -1634,6 +1636,7 @@ function talkText(r){
     "▪ 유효기간: " + dot(r.startDate) + " ~ " + dot(r.endDate) + " (" + r.months + "개월)",
     "",
     "▪ VIP 혜택: " + BENEFIT, "",
+    "⚠ 꼭 확인해 주세요: 회원권 예약은 따로 결제하지 않지만 예약금(시술 1건당 3만원)이 있어요. 예약 2일 전 취소·변경은 예약금의 50%, 1일 전·당일·노쇼는 100%가 회원권에서 차감됩니다.", "",
     (r.viewUrl ? "▪ 내 계약서 보기: " + r.viewUrl + "\n  (연락처 뒷 4자리를 입력하면 열려요)" : ""),
     "▪ 약관 전문 보기: " + TERMS_URL, "",
     "━━━━━━━━━━━━",
