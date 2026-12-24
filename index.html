@@ -1494,6 +1494,13 @@ function StaffPicker(){
     name: function(){ return name; },
     isEmpty: function(){ return !name; },
     clear: function(){ name = ""; show(); close(); },
+    // 고객관리에서 넘어온 담당자 이름(예: 고세영)으로 목록(예: 세영원장)에서 찾아 고름. 하나로 안 정해지면 비워 둠
+    preset: function(want){
+      want = String(want || "").replace(/\s/g, ""); if (!want) return;
+      var short = want.length >= 3 ? want.slice(1) : want;
+      var hit = list.filter(function(n){ var x = n.replace(/\s/g, ""); return x === want || x.indexOf(want) === 0 || x.indexOf(short) === 0; });
+      if (hit.length === 1) { name = hit[0]; show(); clearErr("sigStaff"); }
+    },
     isActive: function(){ return false; },
     setActive: function(){},
     resize: function(){},
@@ -1600,6 +1607,24 @@ function padState(key){
 }
 var pads = {};
 pads.staff = StaffPicker();
+/* 고객관리(시술 내역서)에서 열 때: 주소 # 뒤에 담긴 고객 정보로 자동 입력
+   # 뒤는 서버로 보내지지 않고, 읽자마자 주소에서 지워요 (뒤로 가기·새로고침에도 남지 않게) */
+(function(){
+  if (document.documentElement.classList.contains("view-only") || document.documentElement.classList.contains("terms-only")) return;
+  var m = /[#&]pf=([^&]+)/.exec(location.hash); if (!m) return;
+  var d = null; try { d = JSON.parse(decodeURIComponent(m[1])); } catch(e){}
+  try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+  if (!d) return;
+  if (d.name) $("#name").value = String(d.name).slice(0, 20);
+  if (d.birth) $("#birth").value = digits(d.birth).slice(0, 6);
+  if (d.phone) $("#phone").value = fmtPhone(d.phone);
+  if (d.kind === "연장" || d.kind === "신규") {
+    var r = $(d.kind === "연장" ? "#kind-renew" : "#kind-new");
+    if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
+  }
+  if (d.staff && pads.staff.preset) { pads.staff.preset(d.staff); setTimeout(function(){ if (pads.staff.isEmpty()) pads.staff.preset(d.staff); }, 2500); }
+  window.__prefilled = true;
+})();
 pads.member = SigPad($("#pad-member"), $("#ph-member"), function(){ clearErr("sigMember"); }, padState("member"));
 $$("[data-clear]").forEach(function(b){ b.addEventListener("click", function(){ pads[b.dataset.clear].clear(); }); });
 $$("[data-toggle]").forEach(function(b){ b.addEventListener("click", function(){ var p = pads[b.dataset.toggle]; p.setActive(!p.isActive()); }); });
