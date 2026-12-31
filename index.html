@@ -84,6 +84,7 @@ textarea.input{min-height:84px;resize:vertical;line-height:1.5}
 .field.err .input,.field.err .seg,.field.err .plans,.field.err .pad{border-color:var(--danger)!important}
 .field .emsg{display:none;font-size:12.5px;color:var(--danger)}
 .em-red{color:var(--danger);font-weight:700}
+.em-hl{background:#FFF0A3;color:inherit;font-weight:600;padding:2px 3px;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .terms-notice{margin:6px 0 10px;padding:10px 14px;border-radius:12px;background:var(--danger-soft);font-size:15px}
 .field.err .emsg{display:block}
 .num{font-variant-numeric:tabular-nums}
@@ -754,7 +755,7 @@ var TERMS = [
     "제거·케어만 예약하신 경우에는 시술 시간이 짧아 뒤 예약에 바로 영향을 주므로, 예약 시간보다 ==5분 이상 늦으시면 예약은 자동 취소되며 예약금은 제3조에 따라 회원권 잔액에서 차감됩니다.=="
   ]},
   { t:"제3조 예약 취소 및 변경", notice:"회원권도 예약 취소 및 변경 시 예약금 차감 규정이 적용됩니다.", items:[
-    "예약금이란 고객님 한 분만을 위해 담당 디자이너의 시간을 사전에 확보해 두는 비용입니다. 예약 취소뿐 아니라 일정 변경 시에도 발생하는 시간적·영업적 손실을 보전하기 위해 받는 금액입니다. 취소·변경 시 예약금은 제3항의 기준에 따라서만 차감되며, 취소·변경 사유(개인 사정 등)와 관계없이 같은 기준이 적용됩니다.",
+    "^^예약금이란 고객님 한 분만을 위해 담당 디자이너의 시간을 사전에 확보해 두는 비용입니다. 예약 취소뿐 아니라 일정 변경 시에도 발생하는 시간적·영업적 손실을 보전하기 위해 받는 금액입니다. 취소·변경 시 예약금은 제3항의 기준에 따라서만 차감되며, 취소·변경 사유(개인 사정 등)와 관계없이 같은 기준이 적용됩니다.^^",
     "예약금 기준",
     ["==손젤·발젤·각질제거: 항목별로 각각 3만원==\n(예: 손젤+발젤 예약 시 ==6만원==, 손젤+발젤+각질제거 예약 시 ==9만원==)",
      "==제거·케어 등 3만원 이하 시술만 예약: 시술 금액 전액, 최대 3만원==\n(예: 케어 ==2만원==, 발케어 ==3만원==, 남성 발케어 4만원은 ==3만원==)\n(자샵 제거는 회원권 보유 시 무료 시술이나, 취소 및 변경 시 비회원가 자샵 제거 비용이 차감됩니다.)"],
@@ -1325,8 +1326,8 @@ function flowHTML(){
   "<p class=\"flow-note\">상담 없이 네이버 예약을 먼저 넣지 말아 주세요. 협의되지 않은 예약은 제3조에 따라 처리됩니다.</p>";
 }
 function tblBlock(inner, cls){ return "<div class=\"tbl-wrap\" style=\"margin:8px 0;background:var(--surface)\"><table class=\"rate " + (cls||"") + "\">" + inner + "</table></div>"; }
-function li(x){ return esc(x).replace(/==([\s\S]+?)==/g, "<strong class=\"em-red\">$1</strong>").replace(/\n/g, "<br>"); }
-function plain(x){ return String(x).replace(/==/g, ""); }
+function li(x){ return esc(x).replace(/==([\s\S]+?)==/g, "<strong class=\"em-red\">$1</strong>").replace(/\^\^([\s\S]+?)\^\^/g, "<mark class=\"em-hl\">$1</mark>").replace(/\n/g, "<br>"); }
+function plain(x){ return String(x).replace(/==|\^\^/g, ""); }
 function termsHTML(list){
   return (list || TERMS).map(function(sec){
     var h = "<section><h3>" + esc(sec.t) + "</h3>";
